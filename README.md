@@ -63,7 +63,7 @@ Things here that are meant to be lifted directly:
 
 ## What I learned
 
-Kept here on purpose. A guide that only shows the finished version isn't much of a guide.
+Always learning and always updating! 
 
 - **Runtime validation and evaluation are two different disciplines.** `ai-validator` catches bad output as it happens, which is the right tool for protecting a reviewer's time. Knowing whether a change to prompts or retrieval actually improved the system is a separate problem that needs offline eval against a golden set. Building the first one taught me they're not substitutes, and that's the next thing I'm adding.
 - **Integration surface area is an ongoing operating cost, not a one-time build.** Nine adapters against portals that can change their HTML without notice means the scrapers deserve monitoring proportional to how quietly they can fail. Designing for the day an integration breaks matters as much as designing for the day it works.
