@@ -27,7 +27,7 @@ The core idea: a model's output is a draft, not a result. Between generation and
 The three-way routing (pass, review-required, reject) matters more than the detection itself. Binary pass/fail forces you to choose between blocking too much and shipping garbage.
 
 ### Deciding where AI belongs in a workflow at all
-Read the **[RFP scanner case study](https://github.com/ianklassen/case-studies)**, particularly Decision 1 and the "Where AI is and is not used" table.
+Read the **[Automating opportunity sourcing for a planning consultancy](./case-study-rfp-scanner.md)**, particularly Decision 1 and the "Where AI is and is not used" table.
 
 That system monitors 417 public entities and deliberately uses no model for detection and scoring. Every hit traces to specific keywords with specific weights. This was a choice, not a limitation: opportunity detection needs to be auditable, and a false negative is much easier to diagnose when the logic is inspectable. The model is confined to the one task where it genuinely outperforms a rule, which is synthesizing a first draft from analogous past work.
 
