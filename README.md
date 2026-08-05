@@ -27,11 +27,20 @@ The core idea: a model's output is a draft, not a result. Between generation and
 The three-way routing (pass, review-required, reject) matters more than the detection itself. Binary pass/fail forces you to choose between blocking too much and shipping garbage.
 
 ### Deciding where AI belongs in a workflow at all
-Read the **[Automating opportunity sourcing for a planning consultancy](./case-study-rfp-scanner.md)**, particularly Decision 1 and the "Where AI is and is not used" table.
+Read the **[RFP scanner case study](https://github.com/ianklassen/case-studies)**, particularly Decision 1 and the "Where AI is and is not used" table.
 
 That system monitors 417 public entities and deliberately uses no model for detection and scoring. Every hit traces to specific keywords with specific weights. This was a choice, not a limitation: opportunity detection needs to be auditable, and a false negative is much easier to diagnose when the logic is inspectable. The model is confined to the one task where it genuinely outperforms a rule, which is synthesizing a first draft from analogous past work.
 
 The general pattern: put the model where the task is genuinely generative and the output is reviewable, and keep it out of anything you'll need to explain to a skeptical stakeholder later.
+
+### Writing governance for a small AI system
+Read **[GOVERNANCE.md](https://github.com/ianklassen/case-studies/blob/main/rfp-scanner/GOVERNANCE.md)** from the RFP scanner.
+
+Most governance material is written for enterprises with compliance teams. This is the version for a system one person maintains: which data goes to which third-party processor and why, retention, credential handling, what the audit trail captures and what it misses, and a three-tier change control model where the tiers are drawn by blast radius rather than by code complexity.
+
+The tier that matters most is the middle one. Changing a keyword weight is not a code change, it is a business decision about what the firm pursues, and it should not be made unilaterally by whoever happens to maintain the repo.
+
+It also classifies the model risk explicitly (assistive, human-approved, non-decisioning) and names the three changes that would break that classification. And it ends with six things it does not cover yet, because a governance document that claims full coverage is not one.
 
 ### Making PM judgment repeatable
 Start with **[pm-skills](https://github.com/ianklassen/pm-skills)**.
@@ -63,7 +72,7 @@ Things here that are meant to be lifted directly:
 
 ## What I learned
 
-Always learning and always updating! 
+Kept here on purpose. A guide that only shows the finished version isn't much of a guide.
 
 - **Runtime validation and evaluation are two different disciplines.** `ai-validator` catches bad output as it happens, which is the right tool for protecting a reviewer's time. Knowing whether a change to prompts or retrieval actually improved the system is a separate problem that needs offline eval against a golden set. Building the first one taught me they're not substitutes, and that's the next thing I'm adding.
 - **Integration surface area is an ongoing operating cost, not a one-time build.** Nine adapters against portals that can change their HTML without notice means the scrapers deserve monitoring proportional to how quietly they can fail. Designing for the day an integration breaks matters as much as designing for the day it works.
@@ -87,11 +96,14 @@ Collected from building the things above. Offered as opinions, not rules.
 
 A roadmap, in rough priority order. Most of it comes from a gap analysis I ran against what AI product roles are actually asking for, and the honest finding was that a good share of the work is writing down decisions I already made rather than building new things.
 
+**Recently shipped**
+
+- **Unit economics for the RFP scanner.** Done. About $0.074 per generated draft and roughly $11.57 a year against 234 analyst hours displaced, with the [model](https://github.com/ianklassen/case-studies/blob/main/rfp-scanner/unit_economics.py) published alongside it. The number matters less than what it implies: at this volume inference is a rounding error and integration maintenance is the real cost line, which is the opposite of what the token math alone suggests.
+- **A governance document.** Done, and published [here](https://github.com/ianklassen/case-studies/blob/main/rfp-scanner/GOVERNANCE.md). Data flows to third-party processors, retention, credential handling, tiered change control, and an explicit model risk classification. The most useful part turned out to be the gap list at the end.
+
 **Near term**
 
-- **Unit economics for the RFP scanner.** Cost per generated draft, cost per weekly scan across 417 entities, embedding cost amortized across incremental rebuilds, all set against the analyst hours the draft replaces. Pure analysis against numbers already in the repo, and probably the most useful single number I could publish.
-- **A governance document.** What data leaves the environment and to whom, retention posture, what an audit trail would need to capture, who approves changes to prompts and scoring thresholds. Applies to anything touching third-party model APIs and I've never seen a good public example for a small system.
-- **Decisions currently living only in my head.** Why RAG over fine-tuning on the proposal corpus. Why nine custom adapters over a procurement data vendor. Why Voyage over other embedding providers. Why detection stays deterministic. Each is a paragraph, and for anyone evaluating the architecture the reasoning matters more than the result.
+- **Decisions currently living only in my head.** Why RAG over fine-tuning on the proposal corpus. Why nine custom adapters over a procurement data vendor. Why Voyage over other embedding providers. Chunking strategy, and how the context budget is split between opportunity detail, retrieved sections, and biographies. Each is a paragraph, and for anyone evaluating the architecture the reasoning matters more than the result.
 
 **Building**
 
