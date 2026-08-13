@@ -58,11 +58,12 @@ Preparation material for Anthropic's Claude Certified Architect – Foundations 
 
 The exam itself is gated to the Claude Partner Network, so most people reading this can't sit it. The drills are still worth the time, because the thing being tested is not exam trivia — it's the set of mistakes that break agent systems in production. Terminating a loop by pattern-matching the model's prose instead of branching on `stop_reason`. Enforcing a refund ceiling in the system prompt and getting 94% compliance on an irreversible financial action. Returning `"Operation failed"` for every error, so the agent retries a business-rule rejection eleven times and gives up instantly on a 503. Passing findings between subagents as flowing prose and losing every citation on the way through.
 
-The design decision I'd defend: **context isolation is mechanical, not asserted**. A mocked subagent is a function of its prompt string and nothing else — no ambient state, no back channel. So a coordinator that forgets to pass prior findings forward doesn't fail a style check; the subagent genuinely cannot see them and produces a report covering nothing. Same failure you'd get in production, same diagnosis.
+The design decision I'd defend: context isolation is mechanical, not asserted. A mocked subagent is a function of its prompt string and nothing else, no ambient state, no back channel. So a coordinator that forgets to pass prior findings forward doesn't fail a style check; the subagent genuinely cannot see them and produces a report covering nothing. Same failure you'd get in production, same diagnosis.
 
-Honest about coverage: 16 of the exam's 30 objectives are fully machine-graded, 2 partly. The remaining 12 are written decision drills with an answer key, because there's no artefact to lint for "plan mode was the right call here." I'd rather say that than pad the count with tests that assert nothing.
+16 of the exam's 30 objectives are fully machine-graded, 2 partly. The remaining 12 are written decision drills with an answer key, because there's no artefact to lint for "plan mode was the right call here." 
 
-The questions are original, written against the exam guide's published task statements. Anthropic's own sample questions are their copyrighted material and aren't reproduced.
+The questions are original, written against the exam guide's published task statements. 
+
 
 ### Running your own work with an AI operating layer
 Start with **[ai-pm-system](https://github.com/ianklassen/ai-pm-system)**.
