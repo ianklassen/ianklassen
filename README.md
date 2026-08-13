@@ -51,6 +51,19 @@ Split into decision skills (take a situation, return a judgment) and artifact sk
 
 Each one is plain markdown, so it works as a Claude Skill, a Cursor rule, a Codex instruction, or just a doc you read before a meeting. No tool lock-in.
 
+### Learning agent architecture by building the failure modes yourself
+Start with **[ccar-f-prep](https://github.com/ianklassen/ccar-f-prep)**.
+
+Preparation material for Anthropic's Claude Certified Architect – Foundations exam: 104 scenario questions and 151 offline test cases across nine implementation drills. Every drill ships as `NotImplementedError` with the requirements in the docstring, and the tests grade what you write.
+
+The exam itself is gated to the Claude Partner Network, so most people reading this can't sit it. The drills are still worth the time, because the thing being tested is not exam trivia — it's the set of mistakes that break agent systems in production. Terminating a loop by pattern-matching the model's prose instead of branching on `stop_reason`. Enforcing a refund ceiling in the system prompt and getting 94% compliance on an irreversible financial action. Returning `"Operation failed"` for every error, so the agent retries a business-rule rejection eleven times and gives up instantly on a 503. Passing findings between subagents as flowing prose and losing every citation on the way through.
+
+The design decision I'd defend: **context isolation is mechanical, not asserted**. A mocked subagent is a function of its prompt string and nothing else — no ambient state, no back channel. So a coordinator that forgets to pass prior findings forward doesn't fail a style check; the subagent genuinely cannot see them and produces a report covering nothing. Same failure you'd get in production, same diagnosis.
+
+Honest about coverage: 16 of the exam's 30 objectives are fully machine-graded, 2 partly. The remaining 12 are written decision drills with an answer key, because there's no artefact to lint for "plan mode was the right call here." I'd rather say that than pad the count with tests that assert nothing.
+
+The questions are original, written against the exam guide's published task statements. Anthropic's own sample questions are their copyrighted material and aren't reproduced.
+
 ### Running your own work with an AI operating layer
 Start with **[ai-pm-system](https://github.com/ianklassen/ai-pm-system)**.
 
@@ -67,6 +80,10 @@ Things here that are meant to be lifted directly:
 | Validation gate and routing | `ai-validator` | Any pipeline where model output reaches a human or a customer |
 | Decision frameworks | `pm-skills/decision-skills/` | Ambiguous PM calls, with or without an AI tool |
 | Skill format and structure | `pm-skills` | A template for encoding any repeatable judgment as a portable markdown skill |
+| Offline agent test harnesses | `ccar-f-prep/drills/harness/` | Testing an agentic loop or a coordinator without an API key or a live model |
+| Claude Code config linter | `ccar-f-prep/drills/harness/config_lint.py` | Checking a `.claude/` tree for scope mistakes, unscoped rules, and committed credentials |
+
+The two harnesses are the part I'd expect to travel furthest outside their original context. `mock_claude.py` scripts model turns with real `stop_reason` values, so you can assert on loop control flow. `mock_task.py` scripts subagents, so you can assert on orchestration shape: how many turns the spawns took, which scope each agent received, what was actually in the synthesis prompt. Single files, no dependencies, no network.
 
 ---
 
@@ -77,6 +94,7 @@ Kept here on purpose. A guide that only shows the finished version isn't much of
 - **Runtime validation and evaluation are two different disciplines.** `ai-validator` catches bad output as it happens, which is the right tool for protecting a reviewer's time. Knowing whether a change to prompts or retrieval actually improved the system is a separate problem that needs offline eval against a golden set. Building the first one taught me they're not substitutes, and that's the next thing I'm adding.
 - **Integration surface area is an ongoing operating cost, not a one-time build.** Nine adapters against portals that can change their HTML without notice means the scrapers deserve monitoring proportional to how quietly they can fail. Designing for the day an integration breaks matters as much as designing for the day it works.
 - **A human in the loop and a loop that learns are different things.** Reviewers accept, edit, or discard drafts, and that signal is the highest-quality training data the system produces. Closing that feedback path back into retrieval and prompting is the largest remaining opportunity in the design.
+- **Tests that check how you wrote something are brittle. Tests that make the wrong design not work are not.** Writing the drills in `ccar-f-prep` is where this got concrete. The first instinct is to assert on structure: did you branch on the right field, did you call the right method. That breaks on any reasonable alternative implementation and teaches nothing. The version that works is to build the constraint into the environment, so the wrong approach produces a wrong answer for the same reason it would in production. Same instinct as preferring a deterministic gate to a prompt instruction — make the invalid path impossible rather than discouraged.
 
 ---
 
@@ -89,6 +107,7 @@ Collected from building the things above. Offered as opinions, not rules.
 3. **Every generative step needs a gate before a human sees it.** Not a review step, a programmatic gate. Reviewers stop reading carefully after the fourth clean draft.
 4. **Retrieval quality is the ceiling on output quality.** Prompt tuning cannot fix a bad top-k. Spend the time on retrieval first.
 5. **Design for the skeptical user, not the enthusiastic one.** Watermarks, disclosure, and explicit "verify this" instructions are adoption features, not compliance overhead.
+6. **Anything that must hold every time belongs in code, not in the prompt.** Prompting produces probabilistic compliance. At any non-zero failure rate on an irreversible action — money moving, data deleted, a message sent — the remainder is the whole problem. A prerequisite gate makes the invalid sequence impossible rather than merely unlikely.
 
 ---
 
@@ -100,6 +119,7 @@ A roadmap, in rough priority order. Most of it comes from a gap analysis I ran a
 
 - **Unit economics for the RFP scanner.** Done. About $0.074 per generated draft and roughly $11.57 a year against 234 analyst hours displaced, with the [model](https://github.com/ianklassen/case-studies/blob/main/rfp-scanner/unit_economics.py) published alongside it. The number matters less than what it implies: at this volume inference is a rounding error and integration maintenance is the real cost line, which is the opposite of what the token math alone suggests.
 - **A governance document.** Done, and published [here](https://github.com/ianklassen/case-studies/blob/main/rfp-scanner/GOVERNANCE.md). Data flows to third-party processors, retention, credential handling, tiered change control, and an explicit model risk classification. The most useful part turned out to be the gap list at the end.
+- **Prep material for the Claude architect certification.** Published [here](https://github.com/ianklassen/ccar-f-prep). 104 original scenario questions weighted to the published exam blueprint, plus 151 offline tests across nine implementation drills. The reusable part is the two mock harnesses, which let you test an agentic loop or a coordinator and its subagents with no API key and no network.
 
 **Near term**
 
@@ -115,6 +135,7 @@ A roadmap, in rough priority order. Most of it comes from a gap analysis I ran a
 **In progress**
 
 - **`pm-skills`.** Filling in the worked examples and the "what to watch for" sections, which are the parts that can only come from having made the call. Expanding coverage across the product lifecycle: discovery, definition, ship coordination, post-launch, stakeholder work.
+- **`ccar-f-prep`.** Four objectives are still covered only by ungraded exercises. The tractable one is a linter for tool-description quality, checking that a description declares its input format, gives an example query, and states its boundary against similar tools. Same class of check as the config linter already in there, and it's the failure mode behind most tool-selection problems.
 
 ---
 
@@ -127,6 +148,7 @@ Genuinely open to it, and specifically on these:
 - **Anyone who has built offline eval for a RAG pipeline.** This is the area where I'd learn the most from someone who has already done it.
 - **MCP server design review.** Particularly on where to draw tool boundaries, which seems like the decision that's hardest to change later.
 - **Forks of `pm-skills` with your own material in the placeholders.** The frameworks are portable; the experience in them shouldn't be mine.
+- **Arguments with the drills in `ccar-f-prep`.** Several encode a judgment call rather than a fact: where the line sits between a genuine source conflict and a time series, when a subagent should recover locally versus propagate upward. If you'd have designed one differently, the reasoning is more interesting than the test.
 
 Issues and pull requests both work. Or email me at ian@ihk.ca and skip the ceremony.
 
@@ -160,6 +182,8 @@ Terms used above, defined the way I mean them here. Some of these are contested,
 
 **Hallucination** - Model output that is fluent and false. The variety worth gating on is the model claiming to have taken an action it could not have taken, such as reviewing a file it was never given, because it signals fabricated sourcing rather than a simple factual slip.
 
+**Hub-and-spoke** - A multi-agent topology where every message between specialists routes through a coordinator rather than peer to peer. Costs a hop; buys one place to handle errors, route information, and observe what happened. Direct chains are faster and considerably harder to debug when one agent's malformed output silently corrupts the next.
+
 **Human in the loop (HITL)** - A design where a person reviews or approves output before it has effect. Worth distinguishing from a loop that learns, where the reviewer's decisions feed back into the system.
 
 **MCP (Model Context Protocol)** - An open standard, introduced by Anthropic in late 2024, for connecting models and agents to external tools and data sources through a common interface rather than bespoke integrations. Now supported across multiple vendors.
@@ -175,6 +199,10 @@ Terms used above, defined the way I mean them here. Some of these are contested,
 **Semantic layer** - A curated, queryable representation of an organization's knowledge that sits between raw documents and whatever consumes them. The RFP scanner builds a small one over a firm's past proposals.
 
 **Skill** - A markdown file describing how to approach a class of task, loaded by an AI tool when relevant. In `pm-skills` these are split into decision skills, which return a judgment, and artifact skills, which return a document.
+
+**stop_reason** - The field in an API response saying why the model stopped generating: it wants a tool result, it finished its turn, it hit a token limit. The correct basis for agentic loop control flow, and the thing people reach past when they start parsing the model's prose for a closing phrase instead.
+
+**Subagent** - A model instance spawned by a coordinator to handle one part of a task, running with its own isolated context. The consequence people miss: it inherits nothing. Anything it needs has to be in the prompt it was handed, which is where citations and prior findings quietly get lost.
 
 **Top-k** - How many retrieved chunks get passed to the model. Tuning this is a tradeoff between recall and diluting the context with marginal material.
 
@@ -193,6 +221,7 @@ Not exhaustive. These are the things that actually changed how I build, plus a f
 
 - The Model Context Protocol specification and docs at modelcontextprotocol.io, with the schema and SDKs at github.com/modelcontextprotocol. Read the security and trust section even if you only plan to consume MCP servers rather than build one.
 - Anthropic's engineering writing on building effective agents. The useful argument is that most problems labeled as needing an agent are better served by a well-structured workflow, which is close to principle #1 above.
+- The Claude Certified Architect – Foundations exam guide, from Anthropic's Partner Academy. Read as a document rather than as exam prep, it is a compact statement of what Anthropic considers competent agent architecture: thirty task statements across orchestration, tool design, context management, and reliability. The scenarios are more instructive than the format suggests.
 
 **Skills and AI-assisted engineering practice**
 
